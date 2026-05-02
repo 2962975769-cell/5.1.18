@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ article.title }} - 锦绣中华{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8">
+                <nav aria-label="breadcrumb" class="mb-4">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'clothing:home' %}">首页</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'news:list' %}">资讯中心</a></li>
+                        {% if article.category %}
+                        <li class="breadcrumb-item">
+                            <a href="{% url 'news:category_detail' article.category.id %}">
+                                {{ article.category.name }}
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li class="breadcrumb-item active" aria-current="page">{{ article.title|truncatechars:30 }}</li>
+                    </ol>
+                </nav>
+                
+                <article>
+                    <header class="mb-4">
+                        <h1 class="mb-3" style="font-family: 'Noto Serif SC', serif;">{{ article.title }}</h1>
+                        
+                        <div class="d-flex flex-wrap align-items-center text-muted small mb-3">
+                            {% if article.category %}
+                            <span class="badge bg-light text-dark me-2">{{ article.category.name }}</span>
+                            {% endif %}
+                            {% if article.is_featured %}
+                            <span class="badge bg-warning text-dark me-2"><i class="bi bi-star-fill"></i> 推荐</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="d-flex flex-wrap align-items-center text-muted small">
+                            <span><i class="bi bi-person"></i> {% if article.author %}{{ article.author.username }}{% else %}系统{% endif %}</span>
+                            <span class="mx-2">|</span>
+                            <span><i class="bi bi-calendar"></i> {{ article.publish_date|date:'Y年m月d日 H:i' }}</span>
+                            <span class="mx-2">|</span>
+                            <span><i class="bi bi-eye"></i> {{ article.view_count }} 阅读</span>
+                            <span class="mx-2">|</span>
+                            <span><i class="bi bi-heart"></i> {{ article.like_count }} 点赞</span>
+                            <span class="mx-2">|</span>
+                            <span><i class="bi bi-chat"></i> {{ article.comment_count }} 评论</span>
+                        </div>
+                        
+                        {% if article.tags %}
+                        <div class="mt-3">
+                            <i class="bi bi-tags text-muted"></i>
+                            {% for tag in article.get_tags_list %}
+                            <span class="badge bg-light text-dark me-1">{{ tag }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </header>
+                    
+                    {% if article.cover_image %}
+                    <div class="mb-4 text-center">
+                        <img src="{{ article.cover_image.url }}" class="img-fluid rounded" alt="{{ article.title }}" style="max-height: 400px;">
+                    </div>
+                    {% else %}
+                    <div class="mb-4 text-center">
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ article.title|truncatechars:30|urlencode }}%E6%B0%91%E6%97%8F%E9%A5%B0%E8%B5%84%E8%AE%AF%E5%B0%81%E9%9D%A2&image_size=landscape_16_9" 
+                             class="img-fluid rounded" alt="{{ article.title }}" style="max-height: 400px;">
+                    </div>
+                    {% endif %}
+                    
+                    <div class="news-detail-content mb-5">
+                        {% if article.summary %}
+                        <div class="alert alert-light border-left-4 border-warning mb-4">
+                            <strong><i class="bi bi-info-circle"></i> 摘要：</strong>
+                            {{ article.summary }}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="article-content">
+                            {{ article.content|safe }}
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between align-items-center p-4 bg-light rounded mb-5">
+                        <div class="d-flex gap-2">
+                            {% if user.is_authenticated %}
+                            <a href="{% url 'news:toggle_like' article.id %}" 
+                               class="btn {% if is_liked %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                                <i class="bi bi-heart{% if is_liked %}-fill{% endif %}"></i> 
+                                点赞 ({{ article.like_count }})
+                            </a>
+                            {% else %}
+                            <a href="{% url 'users:login' %}?next={{ request.path }}" class="btn btn-outline-danger">
+                                <i class="bi bi-heart"></i> 点赞 ({{ article.like_count }})
+                            </a>
+                            {% endif %}
+                            <button class="btn btn-outline-secondary" onclick="shareArticle()">
+                                <i class="bi bi-share"></i> 分享
+                            </button>
+                        </div>
+                        <div class="text-muted small">
+                            <i class="bi bi-clock"></i> 最后更新: {{ article.updated_at|date:'Y-m-d H:i' }}
+                        </div>
+                    </div>
+                    
+                    <div class="comment-section">
+                        <h5 class="mb-4">
+                            <i class="bi bi-chat-dots"></i> 评论 ({{ article.comment_count }})
+                        </h5>
+                        
+                        {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'news:comment' article.id %}" class="mb-4">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <textarea name="content" class="form-control" rows="3" placeholder="发表您的看法..." required></textarea>
+                            </div>
+                            <div class="text-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-send"></i> 发表评论
+                                </button>
+                            </div>
+                        </form>
+                        {% else %}
+                        <div class="alert alert-light mb-4">
+                            <i class="bi bi-info-circle"></i>
+                            请先 <a href="{% url 'users:login' %}?next={{ request.path }}">登录</a> 后再发表评论
+                        </div>
+                        {% endif %}
+                        
+                        {% if comments %}
+                        <div class="mt-4">
+                            {% for comment in comments %}
+                            <div class="comment-item">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-light rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-person text-muted"></i>
+                                        </div>
+                                        <div>
+                                            <div class="comment-author">{{ comment.user.username }}</div>
+                                            <div class="comment-date">{{ comment.created_at|date:'Y-m-d H:i' }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="comment-content">{{ comment.content }}</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-chat-square-dots" style="font-size: 2rem;"></i>
+                            <p class="mt-2 mb-0">暂无评论，快来抢沙发吧！</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </article>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="sidebar-widget">
+                    <h5>相关推荐</h5>
+                    {% for related in related_articles %}
+                    <div class="featured-news-item">
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ related.title|truncatechars:15|urlencode }}%E8%B5%84%E8%AE%AF&image_size=square" 
+                             class="featured-news-thumb" alt="{{ related.title }}">
+                        <div>
+                            <a href="{% url 'news:detail' related.id %}" class="text-decoration-none">
+                                <p class="featured-news-title mb-1">{{ related.title }}</p>
+                            </a>
+                            <small class="text-muted">
+                                <i class="bi bi-eye"></i> {{ related.view_count }}
+                            </small>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">暂无相关推荐</p>
+                    {% endfor %}
+                </div>
+                
+                <div class="sidebar-widget">
+                    <h5>热门文章</h5>
+                    <div class="list-group list-group-flush">
+                        <a href="#" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-truncate" style="max-width: 200px;">探索中国传统服饰的历史演变</span>
+                                <span class="badge bg-secondary">999</span>
+                            </div>
+                        </a>
+                        <a href="#" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-truncate" style="max-width: 200px;">汉服文化的现代复兴之路</span>
+                                <span class="badge bg-secondary">888</span>
+                            </div>
+                        </a>
+                        <a href="#" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-truncate" style="max-width: 200px;">藏族服饰的独特艺术魅力</span>
+                                <span class="badge bg-secondary">777</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="sidebar-widget">
+                    <h5>快速导航</h5>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'clothing:list' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-bag"></i> 服饰商城
+                        </a>
+                        <a href="{% url 'clothing:ethnic_group_list' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-people"></i> 民族风情
+                        </a>
+                        {% if user.is_authenticated %}
+                        <a href="{% url 'clothing:favorite_list' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-heart"></i> 我的收藏
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function shareArticle() {
+    if (navigator.share) {
+        navigator.share({
+            title: '{{ article.title|escapejs }}',
+            text: '{{ article.summary|default:article.title|escapejs }}',
+            url: window.location.href
+        });
+    } else {
+        navigator.clipboard.writeText(window.location.href).then(function() {
+            alert('链接已复制到剪贴板');
+        });
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,657 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}数据大屏 - 锦绣中华管理中心{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: linear-gradient(135deg, #0c1929 0%, #1a2a4a 100%);
+        min-height: 100vh;
+    }
+    
+    .navbar {
+        display: none;
+    }
+    
+    .footer {
+        display: none;
+    }
+    
+    .dashboard-header {
+        background: linear-gradient(135deg, rgba(139, 69, 19, 0.9) 0%, rgba(160, 82, 45, 0.9) 100%);
+        padding: 20px 0;
+        border-bottom: 2px solid rgba(218, 165, 32, 0.5);
+    }
+    
+    .dashboard-title {
+        font-family: 'Noto Serif SC', serif;
+        color: #FFD700;
+        font-size: 2rem;
+        font-weight: 700;
+        text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    }
+    
+    .dashboard-subtitle {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.9rem;
+    }
+    
+    .stat-card {
+        background: linear-gradient(135deg, rgba(30, 40, 60, 0.9) 0%, rgba(40, 60, 90, 0.9) 100%);
+        border: 1px solid rgba(218, 165, 32, 0.3);
+        border-radius: 10px;
+        padding: 20px;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #DAA520 0%, #FFD700 100%);
+    }
+    
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #DAA520 0%, #FFD700 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .stat-label {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.9rem;
+        margin-top: 5px;
+    }
+    
+    .stat-icon {
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 3rem;
+        opacity: 0.15;
+    }
+    
+    .chart-card {
+        background: linear-gradient(135deg, rgba(30, 40, 60, 0.9) 0%, rgba(40, 60, 90, 0.9) 100%);
+        border: 1px solid rgba(218, 165, 32, 0.3);
+        border-radius: 10px;
+        padding: 20px;
+        height: 100%;
+    }
+    
+    .chart-title {
+        color: #FFD700;
+        font-weight: 600;
+        margin-bottom: 15px;
+        font-size: 1.1rem;
+        border-bottom: 1px solid rgba(218, 165, 32, 0.3);
+        padding-bottom: 10px;
+    }
+    
+    .table-dark {
+        background: transparent;
+        color: rgba(255, 255, 255, 0.85);
+    }
+    
+    .table-dark thead th {
+        background: rgba(218, 165, 32, 0.2);
+        color: #FFD700;
+        border: none;
+        font-weight: 600;
+    }
+    
+    .table-dark tbody td {
+        border-color: rgba(255, 255, 255, 0.1);
+    }
+    
+    .table-dark tbody tr:hover {
+        background: rgba(218, 165, 32, 0.1);
+    }
+    
+    .progress-bar {
+        background: linear-gradient(90deg, #DAA520 0%, #FFD700 100%);
+    }
+    
+    .badge-gold {
+        background: linear-gradient(135deg, #DAA520 0%, #FFD700 100%);
+        color: #2C1810;
+        font-weight: 600;
+    }
+    
+    .live-indicator {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        background: #43e97b;
+        border-radius: 50%;
+        margin-right: 5px;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.7; transform: scale(1.1); }
+    }
+    
+    .scroll-container {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .scroll-container::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    .scroll-container::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .scroll-container::-webkit-scrollbar-thumb {
+        background: rgba(218, 165, 32, 0.5);
+        border-radius: 3px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1 class="dashboard-title mb-0">
+                    <i class="bi bi-bar-chart-line-fill"></i> 民族服饰数据分析大屏
+                </h1>
+                <p class="dashboard-subtitle mb-0 mt-1">
+                    <span class="live-indicator"></span>
+                    实时数据监控 · 更新时间: {{ today|date:'Y-m-d H:i:s' }}
+                </p>
+            </div>
+            <div class="col-md-6 text-end">
+                <a href="{% url 'clothing:home' %}" class="btn btn-outline-light me-2">
+                    <i class="bi bi-house-door"></i> 返回首页
+                </a>
+                <a href="{% url 'dashboard:data_analysis' %}" class="btn btn-warning">
+                    <i class="bi bi-graph-up"></i> 深度分析
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="row g-4 mb-4">
+        <div class="col-lg-2 col-md-4 col-6">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="stat-number">{{ total_users }}</div>
+                <div class="stat-label">总用户数</div>
+                <div class="mt-2">
+                    <small class="text-success">
+                        <i class="bi bi-arrow-up"></i> 今日新增: {{ new_users_today }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-2 col-md-4 col-6">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-bag-check"></i>
+                </div>
+                <div class="stat-number">{{ active_clothing }}</div>
+                <div class="stat-label">在售商品数</div>
+                <div class="mt-2">
+                    <small class="text-success">
+                        <i class="bi bi-plus"></i> 今日新增: {{ new_clothing_today }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-2 col-md-4 col-6">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-cart3"></i>
+                </div>
+                <div class="stat-number">{{ total_sales }}</div>
+                <div class="stat-label">累计销量</div>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        活跃用户: {{ active_users }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-2 col-md-4 col-6">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-newspaper"></i>
+                </div>
+                <div class="stat-number">{{ total_news }}</div>
+                <div class="stat-label">资讯文章数</div>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        总浏览量: {{ total_views }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-2 col-md-4 col-6">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-heart-fill"></i>
+                </div>
+                <div class="stat-number">{{ total_favorites }}</div>
+                <div class="stat-label">收藏总数</div>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        商品总数: {{ total_clothing }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-2 col-md-4 col-6">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-globe2"></i>
+                </div>
+                <div class="stat-number">{{ ethnic_stats|length }}</div>
+                <div class="stat-label">覆盖民族数</div>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        采集平台: {{ crawl_sources|length }}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5 class="chart-title">
+                    <i class="bi bi-pie-chart"></i> 价格分布
+                </h5>
+                <canvas id="priceChart" height="250"></canvas>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5 class="chart-title">
+                    <i class="bi bi-bar-chart"></i> 民族商品分布
+                </h5>
+                <canvas id="ethnicChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4 mt-4">
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5 class="chart-title">
+                    <i class="bi bi-map"></i> 地区销量排行 TOP 10
+                </h5>
+                <canvas id="regionChart" height="300"></canvas>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5 class="chart-title">
+                    <i class="bi bi-graph-up"></i> 近30天数据趋势
+                </h5>
+                <canvas id="trendChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4 mt-4">
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5 class="chart-title">
+                    <i class="bi bi-trophy"></i> 民族商品排行
+                </h5>
+                <div class="scroll-container">
+                    <table class="table table-dark table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>民族</th>
+                                <th>商品数</th>
+                                <th>占比</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ethnic in ethnic_stats %}
+                            <tr>
+                                <td>
+                                    {% if forloop.counter <= 3 %}
+                                    <span class="badge-gold">{{ forloop.counter }}</span>
+                                    {% else %}
+                                    {{ forloop.counter }}
+                                    {% endif %}
+                                </td>
+                                <td>{{ ethnic.name }}</td>
+                                <td>{{ ethnic.item_count }}</td>
+                                <td>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: {% widthratio ethnic.item_count total_clothing 1 100 %}%"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">暂无数据</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <h5 class="chart-title">
+                    <i class="bi bi-activity"></i> 采集任务状态
+                </h5>
+                <div class="scroll-container">
+                    <table class="table table-dark table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>任务关键词</th>
+                                <th>状态</th>
+                                <th>进度</th>
+                                <th>发现/保存</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in recent_tasks %}
+                            <tr>
+                                <td>{{ task.keyword|truncatechars:20 }}</td>
+                                <td>
+                                    {% if task.status == 'completed' %}
+                                    <span class="badge bg-success">已完成</span>
+                                    {% elif task.status == 'running' %}
+                                    <span class="badge bg-info"><span class="live-indicator"></span> 执行中</span>
+                                    {% elif task.status == 'failed' %}
+                                    <span class="badge bg-danger">失败</span>
+                                    {% elif task.status == 'pending' %}
+                                    <span class="badge bg-warning">待执行</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ task.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: {{ task.progress }}%"></div>
+                                    </div>
+                                    <small class="text-muted">{{ task.progress }}%</small>
+                                </td>
+                                <td>{{ task.items_found }} / {{ task.items_saved }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">暂无采集任务</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const priceLabels = {{ price_distribution_labels|safe }};
+    const priceValues = {{ price_distribution_values|safe }};
+    
+    const priceCtx = document.getElementById('priceChart').getContext('2d');
+    new Chart(priceCtx, {
+        type: 'doughnut',
+        data: {
+            labels: priceLabels,
+            datasets: [{
+                data: priceValues,
+                backgroundColor: [
+                    '#DAA520', '#FFD700', '#CD853F', '#A0522D', '#8B4513', '#654321', '#DEB887'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: {
+                        color: 'rgba(255, 255, 255, 0.7)',
+                        padding: 10
+                    }
+                }
+            }
+        }
+    });
+    
+    const ethnicLabels = {{ ethnic_labels|safe }};
+    const ethnicItemCounts = {{ ethnic_item_counts|safe }};
+    const ethnicSalesCounts = {{ ethnic_sales_counts|safe }};
+    
+    const ethnicCtx = document.getElementById('ethnicChart').getContext('2d');
+    new Chart(ethnicCtx, {
+        type: 'bar',
+        data: {
+            labels: ethnicLabels,
+            datasets: [
+                {
+                    label: '商品数',
+                    data: ethnicItemCounts,
+                    backgroundColor: 'rgba(218, 165, 32, 0.8)',
+                    borderRadius: 5
+                },
+                {
+                    label: '销量',
+                    data: ethnicSalesCounts,
+                    backgroundColor: 'rgba(67, 233, 123, 0.8)',
+                    borderRadius: 5
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)'
+                    }
+                },
+                y: {
+                    ticks: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)'
+                    }
+                }
+            }
+        }
+    });
+    
+    const regionLabels = {{ region_labels|safe }};
+    const regionSalesValues = {{ region_sales_values|safe }};
+    const regionRevenueValues = {{ region_revenue_values|safe }};
+    
+    const regionCtx = document.getElementById('regionChart').getContext('2d');
+    new Chart(regionCtx, {
+        type: 'bar',
+        data: {
+            labels: regionLabels,
+            datasets: [
+                {
+                    label: '销量',
+                    data: regionSalesValues,
+                    backgroundColor: 'rgba(218, 165, 32, 0.8)',
+                    borderRadius: 5,
+                    yAxisID: 'y'
+                },
+                {
+                    label: '营收',
+                    data: regionRevenueValues,
+                    backgroundColor: 'rgba(79, 172, 254, 0.8)',
+                    borderRadius: 5,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+                legend: {
+                    labels: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)'
+                    }
+                },
+                y: {
+                    ticks: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)'
+                    }
+                },
+                y1: {
+                    position: 'right',
+                    grid: {
+                        drawOnChartArea: false
+                    },
+                    ticks: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    }
+                }
+            }
+        }
+    });
+    
+    const dailyLabels = {{ daily_labels|safe }};
+    const dailyViews = {{ daily_views|safe }};
+    const dailyFavorites = {{ daily_favorites|safe }};
+    const dailyNewItems = {{ daily_new_items|safe }};
+    const dailyNewUsers = {{ daily_new_users|safe }};
+    
+    const trendCtx = document.getElementById('trendChart').getContext('2d');
+    new Chart(trendCtx, {
+        type: 'line',
+        data: {
+            labels: dailyLabels,
+            datasets: [
+                {
+                    label: '浏览量',
+                    data: dailyViews,
+                    borderColor: '#DAA520',
+                    backgroundColor: 'rgba(218, 165, 32, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: '收藏数',
+                    data: dailyFavorites,
+                    borderColor: '#E74C3C',
+                    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: '新增商品',
+                    data: dailyNewItems,
+                    borderColor: '#43e97b',
+                    backgroundColor: 'rgba(67, 233, 123, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: '新增用户',
+                    data: dailyNewUsers,
+                    borderColor: '#4facfe',
+                    backgroundColor: 'rgba(79, 172, 254, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)'
+                    }
+                },
+                y: {
+                    ticks: {
+                        color: 'rgba(255, 255, 255, 0.7)'
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.05)'
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

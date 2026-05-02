@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}服饰商城 - 锦绣中华{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-3 mb-4 mb-lg-0">
+                <div class="filter-sidebar sticky-top" style="top: 100px;">
+                    <form method="get" action="{% url 'clothing:list' %}">
+                        <h5 class="filter-title">筛选条件</h5>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">关键词</label>
+                            <input type="text" name="keyword" class="form-control" placeholder="搜索服饰..." value="{{ form.cleaned_data.keyword|default:'' }}">
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">民族</label>
+                            <select name="ethnic_group" class="form-select">
+                                <option value="">全部民族</option>
+                                {% for ethnic in ethnic_groups %}
+                                <option value="{{ ethnic.id }}" {% if form.cleaned_data.ethnic_group|stringformat:"s" == ethnic.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ ethnic.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">分类</label>
+                            <select name="category" class="form-select">
+                                <option value="">全部分类</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}" {% if form.cleaned_data.category|stringformat:"s" == category.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">价格区间</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" name="min_price" class="form-control" placeholder="最低价" step="0.01" value="{{ form.cleaned_data.min_price|default:'' }}">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" name="max_price" class="form-control" placeholder="最高价" step="0.01" value="{{ form.cleaned_data.max_price|default:'' }}">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">地区</label>
+                            <input type="text" name="region" class="form-control" placeholder="如：云南、贵州" value="{{ form.cleaned_data.region|default:'' }}">
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">排序方式</label>
+                            <select name="sort_by" class="form-select">
+                                <option value="-created_at" {% if form.cleaned_data.sort_by == '-created_at' %}selected{% endif %}>最新发布</option>
+                                <option value="-sales_count" {% if form.cleaned_data.sort_by == '-sales_count' %}selected{% endif %}>销量优先</option>
+                                <option value="price" {% if form.cleaned_data.sort_by == 'price' %}selected{% endif %}>价格升序</option>
+                                <option value="-price" {% if form.cleaned_data.sort_by == '-price' %}selected{% endif %}>价格降序</option>
+                                <option value="-rating" {% if form.cleaned_data.sort_by == '-rating' %}selected{% endif %}>评分优先</option>
+                            </select>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search"></i> 搜索
+                            </button>
+                            <a href="{% url 'clothing:list' %}" class="btn btn-outline-primary">
+                                <i class="bi bi-arrow-counterclockwise"></i> 重置
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="col-lg-9">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h4 class="mb-0">服饰商品</h4>
+                        <small class="text-muted">共 {{ page_obj.paginator.count }} 件商品</small>
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            排序: {{ form.cleaned_data.sort_by|default:'最新发布' }}
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="?sort_by=-created_at">最新发布</a></li>
+                            <li><a class="dropdown-item" href="?sort_by=-sales_count">销量优先</a></li>
+                            <li><a class="dropdown-item" href="?sort_by=price">价格升序</a></li>
+                            <li><a class="dropdown-item" href="?sort_by=-price">价格降序</a></li>
+                            <li><a class="dropdown-item" href="?sort_by=-rating">评分优先</a></li>
+                        </ul>
+                    </div>
+                </div>
+                
+                {% if items %}
+                <div class="row row-cols-2 row-cols-md-3 g-4">
+                    {% for item in items %}
+                    <div class="col">
+                        <div class="card h-100">
+                            <div class="position-relative">
+                                {% if item.get_discount_percentage > 0 %}
+                                <span class="badge-sale">-{{ item.get_discount_percentage }}%</span>
+                                {% endif %}
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ item.ethnic_group.name|urlencode }}%E4%BC%A0%E7%BB%9F%E6%B0%91%E6%97%8F%E9%A5%B0%20{{ item.name|truncatechars:20|urlencode }}&image_size=square" class="card-img-top" alt="{{ item.name }}">
+                                {% if user.is_authenticated %}
+                                <button class="favorite-btn" onclick="toggleFavorite(this, {{ item.id }})">
+                                    <i class="bi bi-heart"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                            <div class="card-body">
+                                <h6 class="card-title">{{ item.name }}</h6>
+                                <div class="d-flex align-items-center mb-2">
+                                    <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ item.ethnic_group.name }}</small>
+                                    {% if item.rating > 0 %}
+                                    <small class="text-warning ms-auto">
+                                        <i class="bi bi-star-fill"></i> {{ item.rating }}
+                                    </small>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <span class="price-tag">¥{{ item.price }}</span>
+                                        {% if item.original_price %}
+                                        <span class="original-price">¥{{ item.original_price }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="bi bi-cart3"></i> {{ item.sales_count }}人付款
+                                    {% if item.review_count > 0 %}
+                                    <span class="ms-2"><i class="bi bi-chat"></i> {{ item.review_count }}</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <a href="{% url 'clothing:detail' item.id %}" class="stretched-link"></a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% if page_obj.has_other_pages %}
+                <nav class="mt-5">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                        {% endfor %}
+                        
+                        {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-double-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+                
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+                    <h4 class="text-muted mt-3">暂无符合条件的商品</h4>
+                    <p class="text-muted">请尝试调整筛选条件</p>
+                    <a href="{% url 'clothing:list' %}" class="btn btn-primary mt-3">
+                        <i class="bi bi-arrow-counterclockwise"></i> 重置筛选
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleFavorite(btn, itemId) {
+    const icon = btn.querySelector('i');
+    const isActive = icon.classList.contains('bi-heart-fill');
+    
+    fetch(`/clothing/favorites/toggle/${itemId}/`, {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => {
+        if (isActive) {
+            icon.classList.remove('bi-heart-fill');
+            icon.classList.add('bi-heart');
+            btn.classList.remove('active');
+        } else {
+            icon.classList.remove('bi-heart');
+            icon.classList.add('bi-heart-fill');
+            btn.classList.add('active');
+        }
+    });
+    
+    return false;
+}
+</script>
+{% endblock %}
