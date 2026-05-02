@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}锦绣中华 - 民族服饰数据分析与可视化平台{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="container text-center position-relative">
+        <h1>传承民族服饰文化</h1>
+        <p class="mb-4">探索中华各民族独特的服饰艺术，感受传统文化的魅力</p>
+        
+        <div class="search-box">
+            <form action="{% url 'clothing:list' %}" method="get">
+                <div class="input-group">
+                    <input type="text" class="form-control" name="keyword" placeholder="搜索民族服饰、传统工艺...">
+                    <button class="btn" type="submit">
+                        <i class="bi bi-search"></i> 搜索
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <div class="mt-4">
+            <span class="me-2"><i class="bi bi-tags"></i> 热门搜索:</span>
+            <a href="{% url 'clothing:list' %}?keyword=汉服" class="text-white text-decoration-none me-2">汉服</a>
+            <a href="{% url 'clothing:list' %}?keyword=藏袍" class="text-white text-decoration-none me-2">藏袍</a>
+            <a href="{% url 'clothing:list' %}?keyword=蒙古袍" class="text-white text-decoration-none me-2">蒙古袍</a>
+            <a href="{% url 'clothing:list' %}?keyword=苗服" class="text-white text-decoration-none">苗服</a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <h2 class="section-title">民族风情</h2>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
+            {% for ethnic in ethnic_groups %}
+            <div class="col">
+                <a href="{% url 'clothing:ethnic_group_detail' ethnic.id %}" class="text-decoration-none">
+                    <div class="ethnic-card">
+                        <div class="ethnic-icon">
+                            <i class="bi bi-palette"></i>
+                        </div>
+                        <h5 class="mb-1">{{ ethnic.name }}</h5>
+                        <small class="text-muted">{{ ethnic.item_count }}件商品</small>
+                    </div>
+                </a>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <p class="text-muted">暂无民族数据</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% if featured_items %}
+<section class="py-5" style="background: linear-gradient(180deg, #faf8f5 0%, #fff 100%);">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="section-title mb-0">精选推荐</h2>
+            <a href="{% url 'clothing:list' %}" class="btn btn-outline-primary">
+                查看更多 <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4">
+            {% for item in featured_items %}
+            <div class="col">
+                <div class="card h-100">
+                    <div class="position-relative">
+                        {% if item.get_discount_percentage > 0 %}
+                        <span class="badge-sale">-{{ item.get_discount_percentage }}%</span>
+                        {% endif %}
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ item.ethnic_group.name|urlencode }}%E4%BC%A0%E7%BB%9F%E6%B0%91%E6%97%8F%E9%A5%B0%20%E7%B2%BE%E7%BE%8E%E5%B7%A5%E8%89%BA&image_size=square" class="card-img-top" alt="{{ item.name }}">
+                        {% if user.is_authenticated %}
+                        <button class="favorite-btn" onclick="toggleFavorite(this, {{ item.id }})">
+                            <i class="bi bi-heart"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title">{{ item.name }}</h6>
+                        <div class="d-flex align-items-center mb-2">
+                            <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ item.ethnic_group.name }}</small>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="price-tag">¥{{ item.price }}</span>
+                                {% if item.original_price %}
+                                <span class="original-price">¥{{ item.original_price }}</span>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted"><i class="bi bi-cart3"></i> {{ item.sales_count }}</small>
+                        </div>
+                    </div>
+                    <a href="{% url 'clothing:detail' item.id %}" class="stretched-link"></a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="section-title mb-0">最新上架</h2>
+            <a href="{% url 'clothing:list' %}" class="btn btn-outline-primary">
+                查看更多 <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4">
+            {% for item in recent_items %}
+            <div class="col">
+                <div class="card h-100">
+                    <div class="position-relative">
+                        {% if item.get_discount_percentage > 0 %}
+                        <span class="badge-sale">-{{ item.get_discount_percentage }}%</span>
+                        {% endif %}
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ item.ethnic_group.name|urlencode }}%E6%B0%91%E6%97%8F%E9%A5%B0%20%E4%BC%A0%E7%BB%9F%E5%B7%A5%E8%89%BA&image_size=square" class="card-img-top" alt="{{ item.name }}">
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title">{{ item.name }}</h6>
+                        <div class="d-flex align-items-center mb-2">
+                            <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ item.ethnic_group.name }}</small>
+                            {% if item.rating > 0 %}
+                            <small class="text-warning ms-auto">
+                                <i class="bi bi-star-fill"></i> {{ item.rating }}
+                            </small>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between">
+                            <span class="price-tag">¥{{ item.price }}</span>
+                            <small class="text-muted">{{ item.sales_count }}人付款</small>
+                        </div>
+                    </div>
+                    <a href="{% url 'clothing:detail' item.id %}" class="stretched-link"></a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-3">暂无商品数据</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="py-5" style="background: linear-gradient(135deg, #8B4513 0%, #A0522D 100%);">
+    <div class="container text-center text-white">
+        <h2 class="mb-4">平台数据</h2>
+        <div class="row row-cols-2 row-cols-md-4 g-4">
+            <div class="col">
+                <div class="text-center">
+                    <i class="bi bi-bag-check" style="font-size: 2.5rem; opacity: 0.8;"></i>
+                    <h3 class="mt-2 mb-1">{{ ethnic_groups|length }}+</h3>
+                    <small>民族覆盖</small>
+                </div>
+            </div>
+            <div class="col">
+                <div class="text-center">
+                    <i class="bi bi-collection" style="font-size: 2.5rem; opacity: 0.8;"></i>
+                    <h3 class="mt-2 mb-1">{{ recent_items|length }}+</h3>
+                    <small>服饰商品</small>
+                </div>
+            </div>
+            <div class="col">
+                <div class="text-center">
+                    <i class="bi bi-newspaper" style="font-size: 2.5rem; opacity: 0.8;"></i>
+                    <h3 class="mt-2 mb-1">1000+</h3>
+                    <small>资讯文章</small>
+                </div>
+            </div>
+            <div class="col">
+                <div class="text-center">
+                    <i class="bi bi-people" style="font-size: 2.5rem; opacity: 0.8;"></i>
+                    <h3 class="mt-2 mb-1">10000+</h3>
+                    <small>注册用户</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <h2 class="section-title">平台特色</h2>
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            <div class="col">
+                <div class="card h-100 p-4 text-center">
+                    <div class="mx-auto mb-3" style="width: 80px; height: 80px; background: linear-gradient(135deg, #8B4513 0%, #A0522D 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-globe2 text-white" style="font-size: 2rem;"></i>
+                    </div>
+                    <h5 class="card-title">多平台数据采集</h5>
+                    <p class="text-muted">整合淘宝、天猫、京东等多平台民族服饰数据，提供全面的商品信息</p>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100 p-4 text-center">
+                    <div class="mx-auto mb-3" style="width: 80px; height: 80px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-bar-chart-line text-white" style="font-size: 2rem;"></i>
+                    </div>
+                    <h5 class="card-title">大数据分析</h5>
+                    <p class="text-muted">基于Spark大数据处理引擎，提供价格趋势、地区销售等多维度数据分析</p>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100 p-4 text-center">
+                    <div class="mx-auto mb-3" style="width: 80px; height: 80px; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-graph-up text-white" style="font-size: 2rem;"></i>
+                    </div>
+                    <h5 class="card-title">可视化展示</h5>
+                    <p class="text-muted">直观的图表展示价格分布、地区销售、民族分类等数据，助力市场洞察</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleFavorite(btn, itemId) {
+    btn.preventDefault = true;
+    const icon = btn.querySelector('i');
+    const isActive = icon.classList.contains('bi-heart-fill');
+    
+    fetch(`/clothing/favorites/toggle/${itemId}/`, {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => {
+        if (isActive) {
+            icon.classList.remove('bi-heart-fill');
+            icon.classList.add('bi-heart');
+            btn.classList.remove('active');
+        } else {
+            icon.classList.remove('bi-heart');
+            icon.classList.add('bi-heart-fill');
+            btn.classList.add('active');
+        }
+    });
+    
+    return false;
+}
+</script>
+{% endblock %}

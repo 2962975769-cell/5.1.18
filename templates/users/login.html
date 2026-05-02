@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}登录 - 锦绣中华{% endblock %}
+
+{% block content %}
+<section class="py-5" style="min-height: 80vh; display: flex; align-items: center;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-5 col-md-7">
+                <div class="card shadow-lg">
+                    <div class="card-body p-5">
+                        <div class="text-center mb-5">
+                            <div class="mx-auto mb-3" style="width: 80px; height: 80px; background: linear-gradient(135deg, #8B4513 0%, #A0522D 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-person-circle text-white" style="font-size: 2.5rem;"></i>
+                            </div>
+                            <h3 class="mb-1">欢迎回来</h3>
+                            <p class="text-muted">登录您的锦绣中华账户</p>
+                        </div>
+                        
+                        <form method="post" action="{% url 'users:login' %}">
+                            {% csrf_token %}
+                            
+                            {% if form.errors %}
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-circle"></i> 用户名或密码错误，请重试
+                            </div>
+                            {% endif %}
+                            
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">用户名</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-person"></i>
+                                    </span>
+                                    <input type="text" name="username" class="form-control" placeholder="请输入用户名" required>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">密码</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-lock"></i>
+                                    </span>
+                                    <input type="password" name="password" class="form-control" placeholder="请输入密码" required>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="remember">
+                                    <label class="form-check-label" for="remember">记住我</label>
+                                </div>
+                                <a href="#" class="text-decoration-none" style="color: #8B4513;">忘记密码？</a>
+                            </div>
+                            
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-box-arrow-in-right"></i> 登录
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="text-center mt-4">
+                            <p class="text-muted mb-0">
+                                还没有账户？
+                                <a href="{% url 'users:register' %}" class="text-decoration-none fw-bold" style="color: #8B4513;">立即注册</a>
+                            </p>
+                        </div>
+                        
+                        <div class="d-flex align-items-center my-4">
+                            <hr class="flex-grow-1">
+                            <span class="mx-3 text-muted">或</span>
+                            <hr class="flex-grow-1">
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-secondary">
+                                <i class="bi bi-weixin"></i> 微信登录
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
