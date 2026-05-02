@@ -2,9 +2,11 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Q, Count, Avg, Sum
+from django.db.models import Q, Count, Avg, Sum, Prefetch
 from django.utils import timezone
 from datetime import timedelta
+from ethnic_clothing.decorators import admin_required
+from taggit.models import Tag
 from .models import ClothingItem, EthnicGroup, ClothingCategory, Favorite, BrowsingHistory
 from .forms import ClothingItemForm, ClothingFilterForm, EthnicGroupForm, ClothingCategoryForm
 from crawler.spark_processor import SparkDataProcessor
@@ -23,7 +25,10 @@ def home(request):
     return render(request, 'clothing/home.html', context)
 
 def clothing_list(request):
-    items = ClothingItem.objects.filter(is_active=True)
+    items = ClothingItem.objects.filter(is_active=True) \
+        .select_related('ethnic_group', 'category') \
+        .prefetch_related('tags')
+    
     form = ClothingFilterForm(request.GET)
     
     if form.is_valid():
@@ -46,10 +51,11 @@ def clothing_list(request):
         if region:
             items = items.filter(region__icontains=region)
         if keyword:
+            matching_tag_ids = Tag.objects.filter(name__icontains=keyword).values_list('id', flat=True)
             items = items.filter(
                 Q(name__icontains=keyword) |
                 Q(description__icontains=keyword) |
-                Q(tags__name__icontains=keyword)
+                Q(tags__id__in=matching_tag_ids)
             ).distinct()
         if sort_by:
             items = items.order_by(sort_by)
@@ -175,12 +181,8 @@ def category_detail(request, category_id):
     }
     return render(request, 'clothing/category_detail.html', context)
 
-@login_required
+@admin_required
 def admin_clothing_list(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('clothing:home')
-    
     items = ClothingItem.objects.all().select_related('ethnic_group', 'category')
     
     paginator = Paginator(items, 20)
@@ -193,12 +195,8 @@ def admin_clothing_list(request):
     }
     return render(request, 'clothing/admin_list.html', context)
 
-@login_required
+@admin_required
 def admin_clothing_create(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('clothing:home')
-    
     if request.method == 'POST':
         form = ClothingItemForm(request.POST, request.FILES)
         if form.is_valid():
@@ -214,12 +212,8 @@ def admin_clothing_create(request):
     }
     return render(request, 'clothing/admin_form.html', context)
 
-@login_required
+@admin_required
 def admin_clothing_edit(request, item_id):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('clothing:home')
-    
     item = get_object_or_404(ClothingItem, id=item_id)
     
     if request.method == 'POST':
@@ -238,11 +232,8 @@ def admin_clothing_edit(request, item_id):
     }
     return render(request, 'clothing/admin_form.html', context)
 
-@login_required
+@admin_required
 def admin_clothing_detail(request, item_id):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('clothing:home')
     
     item = get_object_or_404(ClothingItem, id=item_id)
     

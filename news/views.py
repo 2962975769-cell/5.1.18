@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q, Count
 from django.utils import timezone
+from ethnic_clothing.decorators import admin_required
 from .models import NewsArticle, NewsCategory, NewsComment, NewsLike
 from .forms import NewsArticleForm, NewsCategoryForm, NewsCommentForm, NewsFilterForm
 
@@ -151,12 +152,8 @@ def category_detail(request, category_id):
     }
     return render(request, 'news/category_detail.html', context)
 
-@login_required
+@admin_required
 def admin_news_list(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('news:list')
-    
     articles = NewsArticle.objects.all().select_related('category', 'author')
     
     paginator = Paginator(articles, 20)
@@ -169,12 +166,8 @@ def admin_news_list(request):
     }
     return render(request, 'news/admin_list.html', context)
 
-@login_required
+@admin_required
 def admin_news_create(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('news:list')
-    
     if request.method == 'POST':
         form = NewsArticleForm(request.POST, request.FILES)
         if form.is_valid():
@@ -194,12 +187,8 @@ def admin_news_create(request):
     }
     return render(request, 'news/admin_form.html', context)
 
-@login_required
+@admin_required
 def admin_news_edit(request, article_id):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('news:list')
-    
     article = get_object_or_404(NewsArticle, id=article_id)
     
     if request.method == 'POST':
@@ -221,11 +210,8 @@ def admin_news_edit(request, article_id):
     }
     return render(request, 'news/admin_form.html', context)
 
-@login_required
+@admin_required
 def admin_news_detail(request, article_id):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('news:list')
     
     article = get_object_or_404(NewsArticle, id=article_id)
     

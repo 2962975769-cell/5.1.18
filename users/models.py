@@ -23,8 +23,18 @@ class CustomUser(AbstractUser):
     def __str__(self):
         return self.username
 
+    @property
     def is_admin(self):
+        if self.is_superuser:
+            return True
+        if self.is_staff:
+            return True
         return self.role == 'admin'
+
+    def save(self, *args, **kwargs):
+        if self.role == 'admin':
+            self.is_staff = True
+        super().save(*args, **kwargs)
 
 class UserProfile(models.Model):
     user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='profile', verbose_name=_('用户'))

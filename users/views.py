@@ -3,6 +3,7 @@ from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.urls import reverse
+from ethnic_clothing.decorators import admin_required
 from .forms import UserLoginForm, UserRegistrationForm, UserProfileForm, CustomUserChangeForm
 from .models import CustomUser, UserProfile
 
@@ -90,12 +91,8 @@ def user_favorites(request):
     }
     return render(request, 'users/favorites.html', context)
 
-@login_required
+@admin_required
 def admin_user_management(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('home:home')
-    
     users = CustomUser.objects.all()
     
     context = {
@@ -103,11 +100,8 @@ def admin_user_management(request):
     }
     return render(request, 'users/admin_user_management.html', context)
 
-@login_required
+@admin_required
 def admin_user_detail(request, user_id):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('home:home')
     
     user = get_object_or_404(CustomUser, id=user_id)
     

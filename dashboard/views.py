@@ -1,10 +1,10 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Count, Sum, Avg, Min, Max, Q
 from django.utils import timezone
 from datetime import datetime, timedelta
 import json
+from ethnic_clothing.decorators import admin_required
 from clothing.models import ClothingItem, EthnicGroup, ClothingCategory, Favorite
 from news.models import NewsArticle
 from users.models import CustomUser
@@ -12,11 +12,8 @@ from analytics.models import PriceDistribution, RegionSales, EthnicClassificatio
 from crawler.spark_processor import SparkDataProcessor
 from crawler.models import CrawlTask, CrawlSource
 
-@login_required
+@admin_required
 def dashboard_index(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('clothing:home')
     
     today = timezone.now().date()
     yesterday = today - timedelta(days=1)
@@ -112,12 +109,8 @@ def dashboard_index(request):
     }
     return render(request, 'dashboard/index.html', context)
 
-@login_required
+@admin_required
 def data_analysis(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('clothing:home')
-    
     processor = SparkDataProcessor()
     all_clothing = ClothingItem.objects.filter(is_active=True)
     
@@ -137,12 +130,8 @@ def data_analysis(request):
     }
     return render(request, 'dashboard/data_analysis.html', context)
 
-@login_required
+@admin_required
 def price_distribution(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('clothing:home')
-    
     ethnic_group_id = request.GET.get('ethnic_group')
     processor = SparkDataProcessor()
     
@@ -169,12 +158,8 @@ def price_distribution(request):
     }
     return render(request, 'dashboard/price_distribution.html', context)
 
-@login_required
+@admin_required
 def region_analysis(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('clothing:home')
-    
     processor = SparkDataProcessor()
     all_clothing = ClothingItem.objects.filter(is_active=True)
     
@@ -185,12 +170,8 @@ def region_analysis(request):
     }
     return render(request, 'dashboard/region_analysis.html', context)
 
-@login_required
+@admin_required
 def ethnic_classification(request):
-    if not request.user.is_admin():
-        messages.error(request, '您没有权限访问此页面')
-        return redirect('clothing:home')
-    
     processor = SparkDataProcessor()
     all_clothing = ClothingItem.objects.filter(is_active=True)
     
