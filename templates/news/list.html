@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}资讯中心 - 锦绣中华{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="mb-4">
+                    <h2 class="section-title">资讯中心</h2>
+                </div>
+                
+                {% if featured_articles %}
+                <div class="card mb-4 shadow-lg">
+                    <div class="row g-0">
+                        <div class="col-md-6">
+                            <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E6%B0%91%E6%97%8F%E9%A5%B0%E6%96%87%E5%8C%96%E8%B5%84%E8%AE%AF%E5%B0%81%E9%9D%A2%E5%9B%BE&image_size=landscape_16_9" 
+                                 class="img-fluid rounded-start h-100" style="object-fit: cover;" alt="{{ featured_articles.0.title }}">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card-body h-100 d-flex flex-column justify-content-center">
+                                <span class="badge bg-warning mb-3 text-dark">
+                                    <i class="bi bi-star-fill"></i> 精选推荐
+                                </span>
+                                <h3 class="card-title">{{ featured_articles.0.title }}</h3>
+                                <p class="card-text text-muted">
+                                    {{ featured_articles.0.summary|truncatechars:150 }}
+                                </p>
+                                <div class="d-flex align-items-center text-muted small">
+                                    {% if featured_articles.0.author %}
+                                    <span><i class="bi bi-person"></i> {{ featured_articles.0.author.username }}</span>
+                                    <span class="mx-2">|</span>
+                                    {% endif %}
+                                    <span><i class="bi bi-calendar"></i> {{ featured_articles.0.publish_date|date:'Y-m-d' }}</span>
+                                    <span class="mx-2">|</span>
+                                    <span><i class="bi bi-eye"></i> {{ featured_articles.0.view_count }}</span>
+                                </div>
+                                <a href="{% url 'news:detail' featured_articles.0.id %}" class="btn btn-primary mt-4 align-self-start">
+                                    阅读全文 <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="mb-4">
+                    <form method="get" class="row g-2">
+                        <div class="col-md-4">
+                            <select name="category" class="form-select">
+                                <option value="">全部分类</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}" {% if form.cleaned_data.category|stringformat:"s" == category.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ category.name }} ({{ category.article_count }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <input type="text" name="keyword" class="form-control" placeholder="搜索资讯..." value="{{ form.cleaned_data.keyword|default:'' }}">
+                                <button class="btn btn-primary" type="submit">
+                                    <i class="bi bi-search"></i> 搜索
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <select name="sort_by" class="form-select">
+                                <option value="-publish_date">最新发布</option>
+                                <option value="-view_count">最多浏览</option>
+                                <option value="-like_count">最多点赞</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                
+                {% for article in articles %}
+                <div class="news-card mb-4">
+                    <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ article.title|truncatechars:20|urlencode }}%E6%B0%91%E6%97%8F%E9%A5%B0%E8%B5%84%E8%AE%AF&image_size=square" 
+                         class="news-image" alt="{{ article.title }}">
+                    <div class="news-content d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="mb-2">
+                                {% if article.category %}
+                                <span class="badge bg-light text-dark me-2">{{ article.category.name }}</span>
+                                {% endif %}
+                                {% if article.is_featured %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-star-fill"></i> 推荐</span>
+                                {% endif %}
+                            </div>
+                            <h5 class="news-title">
+                                <a href="{% url 'news:detail' article.id %}" class="text-decoration-none text-dark">
+                                    {{ article.title }}
+                                </a>
+                            </h5>
+                            <p class="news-summary">{{ article.summary }}</p>
+                        </div>
+                        <div class="news-meta">
+                            <span><i class="bi bi-person"></i> {% if article.author %}{{ article.author.username }}{% else %}系统{% endif %}</span>
+                            <span class="mx-2">|</span>
+                            <span><i class="bi bi-calendar"></i> {{ article.publish_date|date:'Y-m-d' }}</span>
+                            <span class="mx-2">|</span>
+                            <span><i class="bi bi-eye"></i> {{ article.view_count }}</span>
+                            <span class="mx-2">|</span>
+                            <span><i class="bi bi-heart"></i> {{ article.like_count }}</span>
+                            <span class="mx-2">|</span>
+                            <span><i class="bi bi-chat"></i> {{ article.comment_count }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-5">
+                    <i class="bi bi-newspaper text-muted" style="font-size: 4rem;"></i>
+                    <h4 class="text-muted mt-3">暂无相关资讯</h4>
+                    <p class="text-muted">请尝试其他搜索条件</p>
+                </div>
+                {% endfor %}
+                
+                {% if page_obj.has_other_pages %}
+                <nav class="mt-5">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                        {% endfor %}
+                        
+                        {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}">
+                                <i class="bi bi-chevron-double-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="sidebar-widget">
+                    <h5>热门推荐</h5>
+                    {% for article in featured_articles|slice:"1:" %}
+                    <div class="featured-news-item">
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ article.title|truncatechars:15|urlencode }}%E8%B5%84%E8%AE%AF&image_size=square" 
+                             class="featured-news-thumb" alt="{{ article.title }}">
+                        <div>
+                            <a href="{% url 'news:detail' article.id %}" class="text-decoration-none">
+                                <p class="featured-news-title mb-1">{{ article.title }}</p>
+                            </a>
+                            <small class="text-muted">
+                                <i class="bi bi-eye"></i> {{ article.view_count }}
+                            </small>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">暂无推荐文章</p>
+                    {% endfor %}
+                </div>
+                
+                <div class="sidebar-widget">
+                    <h5>资讯分类</h5>
+                    <div class="list-group list-group-flush">
+                        {% for category in categories %}
+                        <a href="{% url 'news:category_detail' category.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            {{ category.name }}
+                            <span class="badge bg-secondary rounded-pill">{{ category.article_count }}</span>
+                        </a>
+                        {% empty %}
+                        <p class="text-muted text-center">暂无分类</p>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="sidebar-widget">
+                    <h5>热门标签</h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-light text-dark p-2">汉服</span>
+                        <span class="badge bg-light text-dark p-2">藏袍</span>
+                        <span class="badge bg-light text-dark p-2">蒙古袍</span>
+                        <span class="badge bg-light text-dark p-2">苗服</span>
+                        <span class="badge bg-light text-dark p-2">传统工艺</span>
+                        <span class="badge bg-light text-dark p-2">民族文化</span>
+                        <span class="badge bg-light text-dark p-2">服饰历史</span>
+                        <span class="badge bg-light text-dark p-2">设计创新</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

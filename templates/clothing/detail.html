@@ -1,0 +1,305 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ item.name }} - 锦绣中华{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'clothing:home' %}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'clothing:list' %}">服饰商城</a></li>
+                {% if item.ethnic_group %}
+                <li class="breadcrumb-item">
+                    <a href="{% url 'clothing:ethnic_group_detail' item.ethnic_group.id %}">
+                        {{ item.ethnic_group.name }}
+                    </a>
+                </li>
+                {% endif %}
+                <li class="breadcrumb-item active" aria-current="page">{{ item.name|truncatechars:30 }}</li>
+            </ol>
+        </nav>
+        
+        <div class="row">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <div class="card">
+                    <div class="position-relative">
+                        {% if item.get_discount_percentage > 0 %}
+                        <span class="badge-sale" style="top: 20px; left: 20px;">
+                            -{{ item.get_discount_percentage }}%
+                        </span>
+                        {% endif %}
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ item.ethnic_group.name|urlencode }}%E4%BC%A0%E7%BB%9F%E6%B0%91%E6%97%8F%E9%A5%B0%20{{ item.name|truncatechars:20|urlencode }}&image_size=square_hd" 
+                             class="card-img-top" 
+                             style="height: 500px; object-fit: cover;"
+                             alt="{{ item.name }}">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="card p-4">
+                    <h3 class="mb-3">{{ item.name }}</h3>
+                    
+                    <div class="d-flex align-items-center mb-3">
+                        <small class="text-muted me-3">
+                            <i class="bi bi-geo-alt"></i> {{ item.ethnic_group.name }}
+                        </small>
+                        {% if item.rating > 0 %}
+                        <div class="text-warning me-3">
+                            {% for i in "12345"|make_list %}
+                            {% if forloop.counter <= item.rating|floatformat:0 %}
+                            <i class="bi bi-star-fill"></i>
+                            {% else %}
+                            <i class="bi bi-star"></i>
+                            {% endif %}
+                            {% endfor %}
+                            <span class="text-muted ms-1">{{ item.rating }}</span>
+                        </div>
+                        {% endif %}
+                        {% if item.review_count > 0 %}
+                        <small class="text-muted">{{ item.review_count }} 条评价</small>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="bg-light rounded p-4 mb-4">
+                        <div class="d-flex align-items-center">
+                            <span class="text-muted me-2">价格</span>
+                            <span class="price-tag" style="font-size: 2rem;">¥{{ item.price }}</span>
+                            {% if item.original_price %}
+                            <span class="original-price" style="font-size: 1.2rem;">¥{{ item.original_price }}</span>
+                            <span class="badge bg-danger ms-2">省 ¥{{ item.original_price|sub:item.price }}</span>
+                            {% endif %}
+                        </div>
+                        {% if item.get_discount_percentage > 0 %}
+                        <div class="mt-2">
+                            <span class="badge bg-success">{{ item.get_discount_percentage }}% OFF</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-6 col-md-4">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h5 class="mb-0">{{ item.sales_count }}</h5>
+                                <small class="text-muted">累计销量</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h5 class="mb-0">{% if item.stock > 0 %}{{ item.stock }}{% else %}充足{% endif %}</h5>
+                                <small class="text-muted">库存</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="text-center p-3 bg-light rounded">
+                                <h5 class="mb-0">{{ item.review_count }}</h5>
+                                <small class="text-muted">评价数</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="row mb-2">
+                            <div class="col-3 text-muted">来源平台</div>
+                            <div class="col-9">{{ item.source }}</div>
+                        </div>
+                        {% if item.region %}
+                        <div class="row mb-2">
+                            <div class="col-3 text-muted">销售地区</div>
+                            <div class="col-9">{{ item.region }}</div>
+                        </div>
+                        {% endif %}
+                        {% if item.material %}
+                        <div class="row mb-2">
+                            <div class="col-3 text-muted">材质</div>
+                            <div class="col-9">{{ item.material }}</div>
+                        </div>
+                        {% endif %}
+                        {% if item.colors %}
+                        <div class="row mb-2">
+                            <div class="col-3 text-muted">颜色</div>
+                            <div class="col-9">{{ item.colors }}</div>
+                        </div>
+                        {% endif %}
+                        {% if item.sizes %}
+                        <div class="row mb-2">
+                            <div class="col-3 text-muted">尺码</div>
+                            <div class="col-9">{{ item.sizes }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex">
+                        {% if user.is_authenticated %}
+                        <a href="{% url 'clothing:toggle_favorite' item.id %}" 
+                           class="btn {% if is_favorited %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                            <i class="bi bi-heart{% if is_favorited %}-fill{% endif %}"></i> 
+                            {% if is_favorited %}已收藏{% else %}收藏{% endif %}
+                        </a>
+                        {% endif %}
+                        {% if item.source_url %}
+                        <a href="{{ item.source_url }}" target="_blank" class="btn btn-primary">
+                            <i class="bi bi-cart3"></i> 去购买
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-5">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <ul class="nav nav-tabs card-header-tabs" id="detailTab" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="description-tab" data-bs-toggle="tab" data-bs-target="#description" type="button">
+                                    商品详情
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="price-history-tab" data-bs-toggle="tab" data-bs-target="#price-history" type="button">
+                                    价格走势
+                                </button>
+                            </li>
+                            {% if item.ethnic_group %}
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="ethnic-tab" data-bs-toggle="tab" data-bs-target="#ethnic" type="button">
+                                    民族特色
+                                </button>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    <div class="card-body">
+                        <div class="tab-content" id="detailTabContent">
+                            <div class="tab-pane fade show active" id="description">
+                                {% if item.description %}
+                                <div class="news-detail-content">
+                                    <p>{{ item.description }}</p>
+                                </div>
+                                {% else %}
+                                <p class="text-muted">暂无商品描述</p>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="tab-pane fade" id="price-history">
+                                {% if price_history %}
+                                <canvas id="priceChart" height="300"></canvas>
+                                {% else %}
+                                <p class="text-muted">暂无价格历史数据</p>
+                                {% endif %}
+                            </div>
+                            
+                            {% if item.ethnic_group %}
+                            <div class="tab-pane fade" id="ethnic">
+                                <h5 class="mb-3">{{ item.ethnic_group.name }}</h5>
+                                {% if item.ethnic_group.description %}
+                                <p>{{ item.ethnic_group.description }}</p>
+                                {% endif %}
+                                {% if item.ethnic_group.clothing_features %}
+                                <h6 class="mt-4">服饰特点</h6>
+                                <p>{{ item.ethnic_group.clothing_features }}</p>
+                                {% endif %}
+                                {% if item.ethnic_group.region %}
+                                <h6 class="mt-4">主要分布地区</h6>
+                                <p>{{ item.ethnic_group.region }}</p>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                {% if related_items %}
+                <div class="sidebar-widget">
+                    <h5>相关推荐</h5>
+                    {% for related in related_items %}
+                    <div class="featured-news-item">
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ related.ethnic_group.name|urlencode }}%E6%B0%91%E6%97%8F%E9%A5%B0&image_size=square" 
+                             class="featured-news-thumb" alt="{{ related.name }}">
+                        <div>
+                            <a href="{% url 'clothing:detail' related.id %}" class="text-decoration-none">
+                                <p class="featured-news-title mb-1">{{ related.name }}</p>
+                            </a>
+                            <span class="price-tag" style="font-size: 0.9rem;">¥{{ related.price }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% if price_history %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('priceChart').getContext('2d');
+    
+    const labels = [
+        {% for history in price_history %}
+        "{{ history.recorded_at|date:'Y-m-d' }}",
+        {% endfor %}
+    ];
+    
+    const prices = [
+        {% for history in price_history %}
+        {{ history.price }},
+        {% endfor %}
+    ];
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '价格走势',
+                data: prices,
+                borderColor: '#8B4513',
+                backgroundColor: 'rgba(139, 69, 19, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return '¥' + context.parsed.y;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    ticks: {
+                        callback: function(value) {
+                            return '¥' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}我的收藏 - 锦绣中华{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2 class="section-title">我的收藏</h2>
+                <p class="text-muted">共收藏 {{ page_obj.paginator.count }} 件商品</p>
+            </div>
+        </div>
+        
+        {% if favorites %}
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4">
+            {% for favorite in favorites %}
+            {% with item=favorite.clothing %}
+            <div class="col">
+                <div class="card h-100">
+                    <div class="position-relative">
+                        {% if item.get_discount_percentage > 0 %}
+                        <span class="badge-sale">-{{ item.get_discount_percentage }}%</span>
+                        {% endif %}
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ item.ethnic_group.name|urlencode }}%E6%B0%91%E6%97%8F%E9%A5%B0&image_size=square" class="card-img-top" alt="{{ item.name }}">
+                        <button class="favorite-btn active" onclick="removeFavorite(this, {{ item.id }})">
+                            <i class="bi bi-heart-fill"></i>
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title">{{ item.name }}</h6>
+                        <div class="d-flex align-items-center mb-2">
+                            <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ item.ethnic_group.name }}</small>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between">
+                            <span class="price-tag">¥{{ item.price }}</span>
+                            <small class="text-muted">{{ item.sales_count }}人付款</small>
+                        </div>
+                        <small class="text-muted d-block mt-2">
+                            收藏于 {{ favorite.created_at|date:'Y-m-d H:i' }}
+                        </small>
+                    </div>
+                    <a href="{% url 'clothing:detail' item.id %}" class="stretched-link"></a>
+                </div>
+            </div>
+            {% endwith %}
+            {% endfor %}
+        </div>
+        
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-5">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <div class="mx-auto mb-4" style="width: 120px; height: 120px; background: #faf8f5; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                <i class="bi bi-heart text-muted" style="font-size: 3rem;"></i>
+            </div>
+            <h4 class="text-muted">您还没有收藏任何商品</h4>
+            <p class="text-muted mt-2">浏览商城，发现您喜欢的民族服饰</p>
+            <a href="{% url 'clothing:list' %}" class="btn btn-primary mt-3">
+                <i class="bi bi-bag"></i> 去逛逛
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function removeFavorite(btn, itemId) {
+    if (!confirm('确定要取消收藏这件商品吗？')) {
+        return;
+    }
+    
+    fetch(`/clothing/favorites/toggle/${itemId}/`, {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => {
+        location.reload();
+    });
+}
+</script>
+{% endblock %}

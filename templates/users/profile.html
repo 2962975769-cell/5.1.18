@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}个人中心 - 锦绣中华{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-3 mb-4 mb-lg-0">
+                <div class="profile-card">
+                    <div class="profile-header">
+                        {% if user.avatar %}
+                        <img src="{{ user.avatar.url }}" class="profile-avatar" alt="{{ user.username }}">
+                        {% else %}
+                        <div class="profile-avatar bg-light d-flex align-items-center justify-content-center">
+                            <i class="bi bi-person-circle text-muted" style="font-size: 4rem;"></i>
+                        </div>
+                        {% endif %}
+                        <h5 class="mb-0">{{ user.username }}</h5>
+                        <small class="opacity-75">
+                            {% if user.is_admin %}
+                            <span class="badge bg-warning"><i class="bi bi-shield-check"></i> 管理员</span>
+                            {% else %}
+                            <span class="badge bg-light text-dark"><i class="bi bi-person"></i> 普通用户</span>
+                            {% endif %}
+                        </small>
+                    </div>
+                    <div class="profile-body">
+                        <div class="list-group">
+                            <a href="{% url 'users:profile' %}" class="list-group-item list-group-item-action active">
+                                <i class="bi bi-person me-2"></i> 个人资料
+                            </a>
+                            <a href="{% url 'clothing:favorite_list' %}" class="list-group-item list-group-item-action">
+                                <i class="bi bi-heart me-2"></i> 我的收藏
+                            </a>
+                            <a href="{% url 'news:list' %}" class="list-group-item list-group-item-action">
+                                <i class="bi bi-newspaper me-2"></i> 浏览历史
+                            </a>
+                            {% if user.is_admin %}
+                            <a href="{% url 'dashboard:index' %}" class="list-group-item list-group-item-action">
+                                <i class="bi bi-bar-chart-line me-2"></i> 数据大屏
+                            </a>
+                            <a href="{% url 'clothing:admin_list' %}" class="list-group-item list-group-item-action">
+                                <i class="bi bi-bag-check me-2"></i> 服饰管理
+                            </a>
+                            <a href="{% url 'news:admin_list' %}" class="list-group-item list-group-item-action">
+                                <i class="bi bi-file-earmark-text me-2"></i> 资讯管理
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'users:logout' %}" class="list-group-item list-group-item-action text-danger">
+                                <i class="bi bi-box-arrow-right me-2"></i> 退出登录
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-9">
+                <div class="card">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-person-fill"></i> 个人资料
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="nav nav-tabs mb-4" id="profileTab" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="info-tab" data-bs-toggle="tab" data-bs-target="#info" type="button">
+                                    基本信息
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button">
+                                    偏好设置
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="security-tab" data-bs-toggle="tab" data-bs-target="#security" type="button">
+                                    账户安全
+                                </button>
+                            </li>
+                        </ul>
+                        
+                        <div class="tab-content" id="profileTabContent">
+                            <div class="tab-pane fade show active" id="info">
+                                <form method="post" enctype="multipart/form-data">
+                                    {% csrf_token %}
+                                    
+                                    <div class="row mb-4">
+                                        <label class="col-sm-3 col-form-label fw-bold">头像</label>
+                                        <div class="col-sm-9">
+                                            <div class="d-flex align-items-center">
+                                                {% if user.avatar %}
+                                                <img src="{{ user.avatar.url }}" class="rounded-circle me-3" style="width: 80px; height: 80px; object-fit: cover;">
+                                                {% else %}
+                                                <div class="rounded-circle bg-light me-3 d-flex align-items-center justify-content-center" style="width: 80px; height: 80px;">
+                                                    <i class="bi bi-person-circle text-muted" style="font-size: 3rem;"></i>
+                                                </div>
+                                                {% endif %}
+                                                <div>
+                                                    {{ user_form.avatar }}
+                                                    <small class="text-muted d-block mt-1">支持 JPG、PNG 格式，文件大小不超过 2MB</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <label class="col-sm-3 col-form-label fw-bold">用户名</label>
+                                        <div class="col-sm-9">
+                                            {{ user_form.username }}
+                                            <small class="text-muted">用户名不可修改</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <label class="col-sm-3 col-form-label fw-bold">邮箱</label>
+                                        <div class="col-sm-9">
+                                            {{ user_form.email }}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <label class="col-sm-3 col-form-label fw-bold">手机号</label>
+                                        <div class="col-sm-9">
+                                            {{ user_form.phone }}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <label class="col-sm-3 col-form-label fw-bold">个人简介</label>
+                                        <div class="col-sm-9">
+                                            {{ user_form.bio }}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-sm-9 offset-sm-3">
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="bi bi-check2"></i> 保存修改
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <div class="tab-pane fade" id="settings">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    
+                                    <div class="row mb-3">
+                                        <label class="col-sm-3 col-form-label fw-bold">收货地址</label>
+                                        <div class="col-sm-9">
+                                            {{ profile_form.address }}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <label class="col-sm-3 col-form-label fw-bold">喜欢的民族</label>
+                                        <div class="col-sm-9">
+                                            {{ profile_form.favorite_ethnic_groups }}
+                                            <small class="text-muted">多个民族用逗号分隔，例如：汉族,藏族,蒙古族</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-sm-9 offset-sm-3">
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="bi bi-check2"></i> 保存设置
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <div class="tab-pane fade" id="security">
+                                <div class="alert alert-info">
+                                    <i class="bi bi-info-circle"></i> 您可以在这里修改密码和管理账户安全设置。
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <label class="col-sm-3 col-form-label fw-bold">当前密码</label>
+                                    <div class="col-sm-9">
+                                        <input type="password" class="form-control" placeholder="请输入当前密码">
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <label class="col-sm-3 col-form-label fw-bold">新密码</label>
+                                    <div class="col-sm-9">
+                                        <input type="password" class="form-control" placeholder="请输入新密码">
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <label class="col-sm-3 col-form-label fw-bold">确认新密码</label>
+                                    <div class="col-sm-9">
+                                        <input type="password" class="form-control" placeholder="请再次输入新密码">
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-sm-9 offset-sm-3">
+                                        <button type="button" class="btn btn-primary">
+                                            <i class="bi bi-lock"></i> 修改密码
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
